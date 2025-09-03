@@ -2,29 +2,84 @@
 
 <script>
   //@ts-nocheck
-  import gsap from 'gsap'
-  let c = document.querySelector('.c'),
-    ctx = c.getContext('2d'),
-    cw = 0,
-    ch = 0,
-    hue = 200,
-    img = new Image(),
-    img2 = new Image(),
-    nCubes = 0,
-    cubes = [];
+  // index.ts
+  import gsap from 'gsap';
 
-  let setGrid = async () => {
-    c.width = window.innerWidth;
-    c.height = window.innerHeight;
-    cw = Math.ceil(c.width / 100 + 1);
-    ch = Math.floor(c.height / 25 + 10);
-    cubes = [];
+  const canvas = document.querySelector<HTMLCanvasElement>('.c')!;
+  const ctx = canvas.getContext('2d')!;
 
-    for (let i = (_y = 0); _y < ch; _y++) {
-      for (let _x = 0; _x < cw; _x++) {
-        if (_y % 2 == 0)
-          cubes.push(new Cube(i, -25 + _x * 100, -75 + _y * 25, 0.9));
-        else cubes.push(new Cube(i, 25 + _x * 100, -75 + _y * 25, 0.9));
+  let cw = 0;
+  let ch = 0;
+  let hue = 200;
+  let nCubes = 0;
+  let cubes: Cube[] = [];
+
+  const img = new Image();
+  const img2 = new Image();
+
+  class Cube {
+    private scale: number;
+    public x: number;
+    public y: number;
+    public z = 0;
+    public img2_opacity = 0;
+
+    constructor(
+      public index: number,
+      x: number,
+      y: number,
+      scale: number,
+      private img: HTMLImageElement,
+      private img2: HTMLImageElement
+    ) {
+      this.x = x;
+      this.y = y;
+      this.scale = scale;
+    }
+
+    draw(): void {
+      ctx.save();
+      ctx.translate(this.x, this.y + this.z);
+
+      ctx.drawImage(
+        this.img,
+        (-100 / 2) * this.scale,
+        (-200 / 2) * this.scale,
+        100 * this.scale,
+        200 * this.scale
+      );
+
+      ctx.globalAlpha = this.img2_opacity;
+      ctx.drawImage(
+        this.img2,
+        (-100 / 2) * this.scale,
+        (-200 / 2) * this.scale,
+        100 * this.scale,
+        200 * this.scale
+      );
+      ctx.globalAlpha = 1;
+
+      ctx.restore();
+    }
+  }
+
+  const setGrid = async (): Promise<void> => {
+    canvas.width = window.innerWidth;
+    canvas.height = window.innerHeight;
+
+    cw = Math.ceil(canvas.width / 100 + 1);
+    ch = Math.floor(canvas.height / 25 + 10);
+
+    cubes = [];
+    let i = 0;
+
+    for (let y = 0; y < ch; y++) {
+      for (let x = 0; x < cw; x++) {
+        if (y % 2 === 0) {
+          cubes.push(new Cube(i, -25 + x * 100, -75 + y * 25, 0.9, img, img2));
+        } else {
+          cubes.push(new Cube(i, 25 + x * 100, -75 + y * 25, 0.9, img, img2));
+        }
         i++;
       }
     }
@@ -32,54 +87,9 @@
     nCubes = cubes.length;
   };
 
-  class Cube {
-    constructor(index, _x, _y, _s) {
-      this.img = img;
-      this.img2 = img2;
-      this.scale = _s;
-      this.x = _x;
-      this.y = _y;
-      this.z = this.img2_opacity = 0;
+  let staggerAnim: gsap.core.Timeline | null = null;
 
-      this.draw = () => {
-        ctx.translate(this.x, this.y + this.z);
-        ctx.drawImage(
-          this.img,
-          (-100 / 2) * this.scale,
-          (-200 / 2) * this.scale,
-          100 * this.scale,
-          200 * this.scale
-        );
-        ctx.globalAlpha = this.img2_opacity;
-        ctx.drawImage(
-          this.img2,
-          (-100 / 2) * this.scale,
-          (-200 / 2) * this.scale,
-          100 * this.scale,
-          200 * this.scale
-        );
-        ctx.globalAlpha = 1;
-        ctx.translate(-this.x, -(this.y + this.z));
-      };
-
-      this.draw();
-    }
-  }
-
-  img.src =
-    'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAGQAAADIBAMAAADsElnyAAAAJFBMVEVHcEw+Pj5aWloQEBAZGRleXl6AgIDAwMBwcHCampq7u7tzc3M0sGdFAAAABXRSTlMAp/UwQ5FLsO8AAADxSURBVHgB7c9HcQRhDITRn8NgMABDWAjO6ewMYLgsWef8akelk1Pr/upTj023mkZxiK3dqSsODnpmdXBwUBlEaRCYckdtEKVBYModmKbQKDrGHZpaaPyqZxQaRc8oNPVyTaehUVRGURhFYerlmu2D5k3jqimO1+MCU4h5XFzc9sQjaXTO1vMTobMkXgmdBfFKNnTY8UroLIp3YkfxldBhB4QOAkIHAaHDDggdBIQOX0HoICB0EBA6CAgdlkPoICB0+ApCBwGhw1cQOggIBgHh5pCQkJCQkJCQkJCQkJCQkJCQkJCQkJCQkJCQkJCQH0XuAS5hV4q0a3iHAAAAAElFTkSuQmCC';
-  img2.src =
-    'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAGQAAADIBAMAAADsElnyAAAAJFBMVEVHcEylpaXv7+/Gxsa+vr7m5uahoaE/Pz9/f3+Ojo5lZWWCgoKkaSxxAAAABnRSTlMA9TCcskPTdr2ZAAAA40lEQVR4Ae3POW0EQQBE0UZhBEawWBaAzz0QDIVhYgxmZ3X6pFZpIl/18xf8sep8GinFwzMmi8sFk8TlctFkockiGz80WWiyyMYPTRbZKLLxIxtFMIoVwCCSUQSTRDaeZ3POAKPIRpGNIhvPs3m8HOw0Pg+K+8fYo0FsY48GMUkyiEmSQUySDGKSZBCTJIOYZG0QkIVBQDQKydogIBqFRKOQaBSQYBAQDAKCQQSCUUg0CAhmLSAYhUSDgCwMIpFpFJnsW0lJSUlJSUlJSUlJSUlJSUlJSUlJSUlJSUlJSUnJjyJfg4PNmR1hT+AAAAAASUVORK5CYII=';
-  img.onload = window.onresize = setGrid;
-
-  let staggerAnim;
-  const anim = () => {
-    staggerAnim = gsap
-      .timeline({ onComplete: anim })
-      .add(staggerFrom(gsap.utils.random(0, nCubes, 1)));
-  };
-
-  const staggerFrom = from => {
+  const staggerFrom = (from: number): gsap.core.Timeline => {
     return gsap
       .timeline()
       .to(
@@ -93,8 +103,8 @@
             amount: 2.5,
             grid: [ch, cw],
             overwrite: 'auto',
-            from: from,
-            onComplete: function () {
+            from,
+            onComplete() {
               gsap.to(this.targets(), {
                 duration: 1,
                 z: 0,
@@ -115,12 +125,9 @@
             amount: 2.5,
             grid: [ch, cw],
             overwrite: 'auto',
-            from: from,
-            onComplete: function () {
-              gsap.to(this.targets(), {
-                duration: 0.6,
-                img2_opacity: 0
-              });
+            from,
+            onComplete() {
+              gsap.to(this.targets(), { duration: 0.6, img2_opacity: 0 });
             }
           }
         },
@@ -128,28 +135,48 @@
       );
   };
 
+  const anim = (): void => {
+    staggerAnim = gsap
+      .timeline({ onComplete: anim })
+      .add(staggerFrom(gsap.utils.random(0, nCubes, 1)));
+  };
+
+  // Carga imágenes en base64
+  img.src =
+    'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAGQAAADIBAMAAADsElnyAAAAJFBMVEVHcEw+Pj5aWloQEBAZGRleXl6AgIDAwMBwcHCampq7u7tzc3M0sGdFAAAABXRSTlMAp/UwQ5FLsO8AAADxSURBVHgB7c9HcQRhDITRn8NgMABDWAjO6ewMYLgsWef8akelk1Pr/upTj023mkZxiK3dqSsODnpmdXBwUBlEaRCYckdtEKVBYModmKbQKDrGHZpaaPyqZxQaRc8oNPVyTaehUVRGURhFYerlmu2D5k3jqimO1+MCU4h5XFzc9sQjaXTO1vMTobMkXgmdBfFKNnTY8UroLIp3YkfxldBhB4QOAkIHAaHDDggdBIQOX0HoICB0EBA6CAgdlkPoICB0+ApCBwGhw1cQOggIBgHh5pCQkJCQkJCQkJCQkJCQkJCQkJCQkJCQkJCQkJCQH0XuAS5hV4q0a3iHAAAAAElFTkSuQmCC';
+  img2.src =
+    'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAGQAAADIBAMAAADsElnyAAAAJFBMVEVHcEylpaXv7+/Gxsa+vr7m5uahoaE/Pz9/f3+Ojo5lZWWCgoKkaSxxAAAABnRSTlMA9TCcskPTdr2ZAAAA40lEQVR4Ae3POW0EQQBE0UZhBEawWBaAzz0QDIVhYgxmZ3X6pFZpIl/18xf8sep8GinFwzMmi8sFk8TlctFkockiGz80WWiyyMYPTRbZKLLxIxtFMIoVwCCSUQSTRDaeZ3POAKPIRpGNIhvPs3m8HOw0Pg+K+8fYo0FsY48GMUkyiEmSQUySDGKSZBCTJIOYZG0QkIVBQDQKydogIBqFRKOQaBSQYBAQDAKCQQSCUUg0CAhmLSAYhUSDgCwMIpFpFJnsW0lJSUlJSUlJSUlJSUlJSUlJSUlJSUlJSUlJSUnJjyJfg4PNmR1hT+AAAAAASUVORK5CYII=';
+
+  img.onload = () => setGrid();
+  window.onresize = setGrid;
+
+  // Inicia animación
   gsap.delayedCall(0.2, anim);
 
-  c.addEventListener('click', e => {
-    staggerAnim.eventCallback('onComplete', null);
+  // Click → animación en celda específica
+  canvas.addEventListener('click', (e: MouseEvent) => {
+    staggerAnim?.eventCallback('onComplete', null);
+
+    const rect = canvas.getBoundingClientRect();
+    const x = e.clientX - rect.left;
+    const y = e.clientY - rect.top;
 
     const gridX = Math.floor(
-      ((e.layerX -
-        ((e.layerX / c.width) * 2 - 1) * 20 -
-        (e.layerX / c.width) * 75) /
-        c.width) *
+      ((x - ((x / canvas.width) * 2 - 1) * 20 - (x / canvas.width) * 75) /
+        canvas.width) *
         cw
     );
     const gridY = Math.floor(
-      ((e.layerY - ((e.layerY / c.height) * 2 - 1) * 75 + 40) / c.height) * ch
+      ((y - ((y / canvas.height) * 2 - 1) * 75 + 40) / canvas.height) * ch
     );
     const i = cw * gridY + gridX;
 
     staggerFrom(i);
   });
 
+  // Render loop
   gsap.ticker.add(() => {
-    ctx.clearRect(0, 0, c.width, c.height);
+    ctx.clearRect(0, 0, canvas.width, canvas.height);
     ctx.globalCompositeOperation = 'source-over';
 
     for (let i = 0; i < nCubes; i++) cubes[i].draw();
@@ -157,6 +184,6 @@
     hue -= 0.5;
     ctx.globalCompositeOperation = 'lighter';
     ctx.fillStyle = `hsl(${hue}, 5%, 10%)`;
-    ctx.fillRect(0, 0, c.width, c.height);
+    ctx.fillRect(0, 0, canvas.width, canvas.height);
   });
 </script>
